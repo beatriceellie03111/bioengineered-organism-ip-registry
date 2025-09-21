@@ -131,7 +131,7 @@
   (classification-level uint))
   (let 
     ((sequence-id (generate-sequence-id tx-sender sequence-hash))
-     (current-height block-height))
+     (current-height burn-block-height))
     (asserts! (validate-sequence-hash sequence-hash) ERR-INVALID-SEQUENCE)
     (asserts! (is-none (map-get? genetic-sequences { sequence-id: sequence-id })) ERR-SEQUENCE-EXISTS)
     (asserts! (and (>= classification-level u1) (<= classification-level u5)) ERR-INVALID-SEQUENCE)
@@ -172,7 +172,7 @@
   (let 
     ((application-id (generate-application-id sequence-id tx-sender))
      (sequence-data (unwrap! (map-get? genetic-sequences { sequence-id: sequence-id }) ERR-SEQUENCE-NOT-FOUND))
-     (current-height block-height))
+     (current-height burn-block-height))
     (asserts! (is-eq tx-sender (get creator sequence-data)) ERR-NOT-AUTHORIZED)
     (asserts! (is-eq (get patent-status sequence-data) "pending") ERR-PATENT-PENDING)
     (try! (stx-transfer? (var-get patent-application-fee) tx-sender CONTRACT-OWNER))
@@ -202,7 +202,7 @@
   (let 
     ((sequence-data (unwrap! (map-get? genetic-sequences { sequence-id: sequence-id }) ERR-SEQUENCE-NOT-FOUND))
      (current-ownership (unwrap! (map-get? sequence-ownership { owner: tx-sender, sequence-id: sequence-id }) ERR-NOT-AUTHORIZED))
-     (current-height block-height))
+     (current-height burn-block-height))
     (asserts! (>= (get ownership-percentage current-ownership) ownership-percentage) ERR-NOT-AUTHORIZED)
     (asserts! (> ownership-percentage u0) ERR-INVALID-SEQUENCE)
     (asserts! (<= ownership-percentage u10000) ERR-INVALID-SEQUENCE) ;; Max 100%
@@ -237,7 +237,7 @@
   (funding-amount uint))
   (let 
     ((collaboration-id (generate-collaboration-id tx-sender))
-     (current-height block-height))
+     (current-height burn-block-height))
     (asserts! (> (len participating-orgs) u0) ERR-INVALID-SEQUENCE)
     (asserts! (> (len sequence-ids) u0) ERR-INVALID-SEQUENCE)
     ;; Verify ownership of all sequences
@@ -268,7 +268,7 @@
   (let 
     ((assessment-id (keccak256 0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890))
      (sequence-data (unwrap! (map-get? genetic-sequences { sequence-id: sequence-id }) ERR-SEQUENCE-NOT-FOUND))
-     (current-height block-height))
+     (current-height burn-block-height))
     (asserts! (is-eq tx-sender CONTRACT-OWNER) ERR-NOT-AUTHORIZED) ;; Only authorized assessors
     (asserts! (and (>= risk-level u1) (<= risk-level u10)) ERR-INVALID-SEQUENCE)
     (map-set biosafety-assessments
