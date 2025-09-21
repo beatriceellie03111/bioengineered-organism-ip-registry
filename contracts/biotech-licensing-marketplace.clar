@@ -136,7 +136,7 @@
   (offer-duration uint))
   (let 
     ((offer-id (keccak256 0x1122334455667788990011223344556677889900112233445566778899001122))
-     (current-block block-height))
+     (current-block burn-block-height))
     (asserts! (validate-license-terms royalty-rate minimum-term asking-price) ERR-INVALID-TERMS)
     (asserts! (not (var-get marketplace-paused)) ERR-NOT-AUTHORIZED)
     (map-set license-marketplace
@@ -163,7 +163,7 @@
   (let 
     ((offer (unwrap! (map-get? license-marketplace { offer-id: offer-id }) ERR-LICENSE-NOT-FOUND))
      (license-id (generate-license-id (get licensor offer) (get sequence-id offer)))
-     (current-block block-height)
+     (current-block burn-block-height)
      (platform-fee (calculate-platform-fee (get asking-price offer))))
     (asserts! (is-eq (get offer-status offer) "active") ERR-LICENSE-EXPIRED)
     (asserts! (< current-block (get expires-at offer)) ERR-LICENSE-EXPIRED)
@@ -204,10 +204,10 @@
   (let 
     ((license (unwrap! (map-get? licensing-agreements { license-id: license-id }) ERR-LICENSE-NOT-FOUND))
      (royalty-amount (/ (* revenue-amount (get royalty-rate license)) u10000))
-     (payment-id (generate-payment-id license-id block-height))
+     (payment-id (generate-payment-id license-id burn-block-height))
      (platform-fee (calculate-platform-fee royalty-amount)))
     (asserts! (is-eq tx-sender (get licensee license)) ERR-NOT-AUTHORIZED)
-    (asserts! (< block-height (get end-block license)) ERR-LICENSE-EXPIRED)
+    (asserts! (< burn-block-height (get end-block license)) ERR-LICENSE-EXPIRED)
     (asserts! (> royalty-amount u0) ERR-INSUFFICIENT-FUNDS)
     ;; Transfer royalty payment
     (try! (stx-transfer? royalty-amount tx-sender (get licensor license)))
@@ -222,7 +222,7 @@
         amount: royalty-amount,
         payment-period: payment-period,
         revenue-reported: revenue-amount,
-        payment-date: block-height,
+        payment-date: burn-block-height,
         verification-status: "pending"
       })
     (var-set total-royalty-volume (+ (var-get total-royalty-volume) royalty-amount))
@@ -253,7 +253,7 @@
         duration-blocks: duration-blocks,
         ip-sharing-model: ip-sharing-model,
         status: "pending",
-        created-at: block-height,
+        created-at: burn-block-height,
         responses: (list)
       })
     (ok { proposal-id: proposal-id, sequences-targeted: (len target-sequences) })))
@@ -265,7 +265,7 @@
   (let 
     ((proposal (unwrap! (map-get? collaboration-proposals { proposal-id: proposal-id }) ERR-LICENSE-NOT-FOUND))
      (current-responses (get responses proposal))
-     (new-response { responder: tx-sender, response: response, timestamp: block-height }))
+     (new-response { responder: tx-sender, response: response, timestamp: burn-block-height }))
     (asserts! (is-eq (get status proposal) "pending") ERR-LICENSE-EXPIRED)
     ;; Add response to list (simplified - would need proper list management in production)
     (map-set collaboration-proposals
@@ -287,7 +287,7 @@
   (distribution-frequency uint))
   (let 
     ((pool-id (keccak256 0x9999888877776666555544443333222211110000ffffeeeedddcccbbbaaa9990))
-     (initial-participant { participant: tx-sender, shares: initial-shares, joined-at: block-height }))
+     (initial-participant { participant: tx-sender, shares: initial-shares, joined-at: burn-block-height }))
     (asserts! (> initial-shares u0) ERR-INVALID-TERMS)
     (asserts! (> distribution-frequency u0) ERR-INVALID-TERMS)
     (map-set revenue-sharing-pools
@@ -298,7 +298,7 @@
         total-shares: initial-shares,
         accumulated-revenue: u0,
         distribution-frequency: distribution-frequency,
-        last-distribution: block-height,
+        last-distribution: burn-block-height,
         pool-status: "active",
         participants: (list initial-participant)
       })
@@ -311,7 +311,7 @@
   (let 
     ((pool (unwrap! (map-get? revenue-sharing-pools { pool-id: pool-id }) ERR-LICENSE-NOT-FOUND))
      (current-participants (get participants pool))
-     (new-participant { participant: tx-sender, shares: share-purchase, joined-at: block-height }))
+     (new-participant { participant: tx-sender, shares: share-purchase, joined-at: burn-block-height }))
     (asserts! (is-eq (get pool-status pool) "active") ERR-LICENSE-EXPIRED)
     (asserts! (> share-purchase u0) ERR-INVALID-TERMS)
     (try! (stx-transfer? payment-amount tx-sender (get pool-creator pool)))
